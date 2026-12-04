@@ -17,7 +17,10 @@ html,body{margin:0;padding:0;font-family:var(--font-sans,-apple-system,BlinkMacS
 .ab.on{background:color-mix(in srgb,var(--primary,#38bdf8) 20%,transparent);color:#fff}
 .ab.al{border-color:rgba(251,191,36,.55)}
 .ab.al.on{background:rgba(245,158,11,.22);border-color:#fbbf24;color:#fde68a}
+.ab.dec{border-color:rgba(232,121,249,.78);background:rgba(217,70,239,.14);color:#f5d0fe}
+.ab.dec.on{background:rgba(217,70,239,.28);border-color:#e879f9;color:#fdf4ff;box-shadow:0 0 12px rgba(232,121,249,.36)}
 .tm{font-size:10.5px;color:var(--muted-foreground,#94a3b8);font-family:var(--font-mono,monospace);white-space:nowrap}
+.tm.dec{color:#f0abfc;font-weight:700}
 .dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
 .sp{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(240px,1fr);gap:10px;align-items:stretch}
 .wr{position:relative;width:100%;height:440px;border-radius:var(--radius,12px);border:1px solid var(--border,rgba(255,255,255,.12));background:radial-gradient(circle at 50% 45%,#102646 0%,#090e1a 62%,#050810 100%);overflow:hidden;touch-action:none;user-select:none}
@@ -31,6 +34,7 @@ html,body{margin:0;padding:0;font-family:var(--font-sans,-apple-system,BlinkMacS
 .hp{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(9,14,26,.88);border:1px solid rgba(148,163,184,.38);color:#f1f5f9;backdrop-filter:blur(8px);white-space:nowrap}
 .hp:hover,.hp.on{border-color:#38bdf8;box-shadow:0 0 12px rgba(56,189,248,.48)}
 .hp.al{border-color:rgba(251,191,36,.92);box-shadow:0 0 14px rgba(251,191,36,.4)}
+.hp.dec{border-color:rgba(232,121,249,.95);box-shadow:0 0 16px rgba(232,121,249,.55);color:#fdf4ff}
 .hp.ms{font-size:9.5px;padding:2px 6px;font-weight:600;background:rgba(9,14,26,.72);color:#94a3b8;border-color:rgba(148,163,184,.22);opacity:.85}
 .zc{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:5px;z-index:200}
 .zb{appearance:none;width:32px;height:32px;border-radius:8px;border:1px solid rgba(148,163,184,.32);background:rgba(9,14,26,.86);color:#e2e8f0;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);line-height:1}
@@ -46,6 +50,7 @@ html,body{margin:0;padding:0;font-family:var(--font-sans,-apple-system,BlinkMacS
 .an{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
 .bg{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,.16);color:#7dd3fc;white-space:nowrap}
 .bg.warn{background:rgba(245,158,11,.2);color:#fbbf24}
+.bg.decision{background:rgba(217,70,239,.24);color:#f0abfc;border:1px solid rgba(232,121,249,.45)}
 .bg.danger{background:rgba(239,68,68,.2);color:#fca5a5}
 .ad{font-size:12px;color:var(--muted-foreground,#cbd5e1);line-height:1.45;word-break:break-word}
 .ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
@@ -55,6 +60,8 @@ html,body{margin:0;padding:0;font-family:var(--font-sans,-apple-system,BlinkMacS
 .cx{flex:1;min-height:76px;border-radius:9px;background:var(--code-background,rgba(0,0,0,.22));border:1px solid var(--border,rgba(255,255,255,.08));padding:7px;display:flex;flex-direction:column;gap:5px;overflow-y:auto}
 .bb{padding:6px 8px;border-radius:8px;font-size:11.5px;line-height:1.45;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;word-break:break-word}
 .bb.s{background:rgba(56,189,248,.11);border:1px solid rgba(56,189,248,.25);color:#cbd5e1}
+.bb.d{background:rgba(217,70,239,.16);border:1px solid rgba(232,121,249,.58);color:#fdf4ff}
+.bb.d strong{color:#f0abfc}
 .bb.u{background:rgba(245,158,11,.14);border:1px solid rgba(251,191,36,.35);color:#fef3c7}
 .bb.w{background:rgba(239,68,68,.12);border:1px solid rgba(248,113,113,.32);color:#fecaca}
 .bx{appearance:none;border:none;background:transparent;color:#94a3b8;font-size:14px;cursor:pointer;padding:0 2px;line-height:1}
@@ -106,6 +113,9 @@ export async function mountWarroom(root, D) {
   if (typeof root.__warroomCleanup === 'function') {
     try { root.__warroomCleanup(); } catch {}
   }
+  let aborted = false;
+  let cleanup = () => { aborted = true; };
+  root.__warroomCleanup = cleanup;
   injectStyles();
 
   const w = el('div', 'w');
@@ -295,7 +305,8 @@ export async function mountWarroom(root, D) {
   };
 
   (D.seats || []).forEach(s => {
-    const b = el('button', 'ab' + (s.isAlert ? ' al' : ''));
+    const cls = s.badgeType === 'decision' ? ' dec' : (s.isAlert ? ' al' : '');
+    const b = el('button', 'ab' + cls);
     b.type = 'button';
     b.dataset.a = s.id;
     b.append(mkDot(s.color), document.createTextNode(s.shortLabel || ''));
@@ -315,11 +326,12 @@ export async function mountWarroom(root, D) {
     D.telemetryIncomplete ? '資料不完整' : D.pendingCount > 0 ? `${D.pendingCount} 待決` : '無待決'
   );
   tmEl.textContent = metaBits.filter(Boolean).join(' · ');
+  tmEl.classList.toggle('dec', (D.pendingCount || 0) > 0);
   fs.textContent = '來源：' + (D.sources || []).join(' · ');
   fm.textContent = (D.project || '') + ' · 3D 戰情室';
 
   if ((D.decisions || []).length) {
-    D.decisions.slice(0, 2).forEach(d => bb('s', '✋ 等你決定', d.title, d.command));
+    D.decisions.slice(0, 2).forEach(d => bb('d', '✋ 等你決定', d.title, d.command));
   }
   if ((D.diagnostics || []).length) {
     D.diagnostics.slice(0, 2).forEach(dg => bb('w', '⚠ 系統診斷', dg.title, dg.command));
@@ -335,7 +347,7 @@ export async function mountWarroom(root, D) {
 
   // 2D SVG fallback (visible immediately until WebGL succeeds)
   const cx0 = 180, cy0 = 115, r0 = 74;
-  const pos2d = { core: { x: cx0, y: cy0 } };
+  const pos2d = new Map([['core', { x: cx0, y: cy0 }]]);
   const svg = se('svg', { viewBox: '0 0 360 230', width: '100%', height: '100%' });
   svg.appendChild(
     se('ellipse', {
@@ -344,13 +356,14 @@ export async function mountWarroom(root, D) {
     })
   );
   (D.seats || []).forEach(s => {
-    pos2d[s.id] = { x: cx0 + Math.cos(s.angle) * r0 * 1.45, y: cy0 + Math.sin(s.angle) * r0 * 0.9 };
+    pos2d.set(s.id, { x: cx0 + Math.cos(s.angle) * r0 * 1.45, y: cy0 + Math.sin(s.angle) * r0 * 0.9 });
   });
   (D.flows || []).forEach(f => {
-    if (pos2d[f.from] && pos2d[f.to]) {
+    const pf = pos2d.get(f.from), pt = pos2d.get(f.to);
+    if (pf && pt) {
       svg.appendChild(
         se('line', {
-          x1: pos2d[f.from].x, y1: pos2d[f.from].y, x2: pos2d[f.to].x, y2: pos2d[f.to].y,
+          x1: pf.x, y1: pf.y, x2: pt.x, y2: pt.y,
           stroke: safeColor(f.color), 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.8,
         })
       );
@@ -365,10 +378,12 @@ export async function mountWarroom(root, D) {
   svg.appendChild(cg);
 
   (D.seats || []).forEach(s => {
+    const ps = pos2d.get(s.id);
+    if (!ps) return;
     const g = se('g', { style: 'cursor:pointer' });
     g.onclick = () => selectNode(s.id, 1);
-    g.appendChild(se('circle', { cx: pos2d[s.id].x, cy: pos2d[s.id].y, r: 14, fill: 'rgba(15,23,42,.88)', stroke: safeColor(s.color), 'stroke-width': 2.5 }));
-    const t = se('text', { x: pos2d[s.id].x, y: pos2d[s.id].y + 25, 'text-anchor': 'middle', fill: '#e2e8f0', 'font-size': 10.5, 'font-weight': 700 });
+    g.appendChild(se('circle', { cx: ps.x, cy: ps.y, r: 14, fill: 'rgba(15,23,42,.88)', stroke: safeColor(s.color), 'stroke-width': 2.5 }));
+    const t = se('text', { x: ps.x, y: ps.y + 25, 'text-anchor': 'middle', fill: '#e2e8f0', 'font-size': 10.5, 'font-weight': 700 });
     t.textContent = s.shortLabel || '';
     g.appendChild(t);
     svg.appendChild(g);
@@ -377,18 +392,42 @@ export async function mountWarroom(root, D) {
   selectNode(sel, 0);
   if (typeof window !== 'undefined') window.__WARROOM_MOUNTED = true;
 
-  let cleanup = () => {};
+  // 3D WebGL scene (registers resource cleanup immediately; switches out of 2D only after first render succeeds)
+  let R = null, S = null, rafId = 0, disposed = false;
+  let onWheel = null, cancelPointer = null, rz = null;
+  cleanup = () => {
+    if (disposed) return;
+    disposed = true;
+    aborted = true;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (rz) window.removeEventListener('resize', rz);
+    if (onWheel) cv.removeEventListener('wheel', onWheel);
+    if (cancelPointer) cv.removeEventListener('lostpointercapture', cancelPointer);
+    if (S) {
+      try {
+        S.traverse(obj => {
+          if (obj.geometry && obj.geometry.dispose) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach(m => m && m.dispose && m.dispose());
+            else if (obj.material.dispose) obj.material.dispose();
+          }
+        });
+      } catch {}
+    }
+    if (R && R.dispose) {
+      try { R.dispose(); } catch {}
+    }
+  };
+  root.__warroomCleanup = cleanup;
 
-  // 3D WebGL scene
   try {
     const T = await import(THREE_URL);
-    if (!root.isConnected) return cleanup;
+    if (aborted || !root.isConnected) return cleanup;
     const M = T.Mesh, SM = T.MeshStandardMaterial, BM = T.MeshBasicMaterial, V3 = T.Vector3;
-    const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
     R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    wr.classList.remove('m2', 'no3');
 
-    const S = new T.Scene();
+    S = new T.Scene();
     S.fog = new T.FogExp2(0x070c17, 0.02);
     const K = new T.PerspectiveCamera(42, 1, 0.1, 120);
     S.add(new T.AmbientLight(0x93c5fd, 0.88));
@@ -412,8 +451,8 @@ export async function mountWarroom(root, D) {
     });
 
     const pk = [], pins = [], pods = [], pkts = [];
-    const cams = { core: { y: 0.84, p: 0.58, d: 12.2, t: [0, 0, 0] } };
-    const np = { core: new V3(0, 0.95, 0) };
+    const cams = new Map([['core', { y: 0.84, p: 0.58, d: 12.2, t: [0, 0, 0] }]]);
+    const np = new Map([['core', new V3(0, 0.95, 0)]]);
 
     const cc = new M(new T.OctahedronGeometry(0.76, 1), new SM({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.92, roughness: 0.18, metalness: 0.7, flatShading: true }));
     cc.position.y = 0.95; cc.userData.n = 'core'; S.add(cc);
@@ -439,7 +478,7 @@ export async function mountWarroom(root, D) {
 
     (D.seats || []).forEach((s, i) => {
       const x = Math.cos(s.angle) * 2.9, z = Math.sin(s.angle) * 2.9;
-      np[s.id] = new V3(x, 0.68, z);
+      np.set(s.id, new V3(x, 0.68, z));
       const g = new T.Group(); g.position.set(x, 0, z);
       const co = new T.Color(safeColor(s.color));
       const a = new M(new T.CylinderGeometry(0.56, 0.68, 0.16, 6), new SM({ color: 0x111c30, metalness: 0.6, roughness: 0.35 }));
@@ -453,8 +492,9 @@ export async function mountWarroom(root, D) {
       S.add(g);
       pk.push(a, b, crObj);
       pods.push({ id: s.id, cr: crObj, rg, i, al: !!s.isAlert });
-      pins.push({ ...addPin(s.id, s.shortLabel, s.color, s.isAlert ? 'al' : ''), a: new V3(x, 1.46, z) });
-      cams[s.id] = { y: Math.atan2(x, z) + 0.35, p: 0.46, d: 7.6, t: [x * 0.55, 0.25, z * 0.55] };
+      const pinCls = s.badgeType === 'decision' ? 'dec' : (s.isAlert ? 'al' : '');
+      pins.push({ ...addPin(s.id, s.shortLabel, s.color, pinCls), a: new V3(x, 1.46, z) });
+      cams.set(s.id, { y: Math.atan2(x, z) + 0.35, p: 0.46, d: 7.6, t: [x * 0.55, 0.25, z * 0.55] });
     });
 
     (D.milestones || []).forEach(m => {
@@ -472,7 +512,7 @@ export async function mountWarroom(root, D) {
     });
 
     (D.flows || []).forEach((f, i) => {
-      const a = np[f.from], b = np[f.to];
+      const a = np.get(f.from), b = np.get(f.to);
       if (!a || !b) return;
       const md = a.clone().add(b).multiplyScalar(0.5); md.y += 1.3;
       const curve = new T.QuadraticBezierCurve3(a, md, b);
@@ -496,9 +536,10 @@ export async function mountWarroom(root, D) {
     };
     onSelect3D = (id, mv) => {
       aid = id;
-      if (mv && cams[id]) {
+      const cam = cams.get(id);
+      if (mv && cam) {
         camBtns.forEach(b => b.classList.remove('on'));
-        setGoal(cams[id]);
+        setGoal(cam);
       }
     };
     selectNode(sel, 0);
@@ -522,11 +563,12 @@ export async function mountWarroom(root, D) {
       setGoal(PR.ov); ao = true;
       camBtns.forEach(b => b.classList.toggle('on', b.dataset.c === 'ov'));
     };
-    cv.addEventListener('wheel', e => {
+    onWheel = e => {
       e.preventDefault();
       G.d = clampD(G.d * (e.deltaY > 0 ? 1.1 : 0.9));
       ao = false; uz();
-    }, { passive: false });
+    };
+    cv.addEventListener('wheel', onWheel, { passive: false });
 
     const PT = new Map();
     let pd0 = null, mvFlag = false;
@@ -568,7 +610,7 @@ export async function mountWarroom(root, D) {
       PT.delete(e.pointerId);
       if (PT.size < 2) pd0 = null;
     };
-    const cancelPointer = e => {
+    cancelPointer = e => {
       PT.delete(e.pointerId);
       if (PT.size < 2) pd0 = null;
       mvFlag = true;
@@ -577,7 +619,7 @@ export async function mountWarroom(root, D) {
     cv.onpointercancel = cancelPointer;
     cv.addEventListener('lostpointercapture', cancelPointer);
 
-    const rz = () => {
+    rz = () => {
       const width = wr.clientWidth || 440, height = wr.clientHeight || 440;
       R.setSize(width, height, false);
       K.aspect = width / height;
@@ -586,25 +628,6 @@ export async function mountWarroom(root, D) {
     rz();
     window.addEventListener('resize', rz);
     uz();
-
-    let rafId = 0;
-    let disposed = false;
-    cleanup = () => {
-      if (disposed) return;
-      disposed = true;
-      if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', rz);
-      cv.removeEventListener('lostpointercapture', cancelPointer);
-      S.traverse(obj => {
-        if (obj.geometry && obj.geometry.dispose) obj.geometry.dispose();
-        if (obj.material) {
-          if (Array.isArray(obj.material)) obj.material.forEach(m => m && m.dispose && m.dispose());
-          else if (obj.material.dispose) obj.material.dispose();
-        }
-      });
-      R.dispose();
-    };
-    root.__warroomCleanup = cleanup;
 
     let t0 = performance.now();
     const tv = new V3();
@@ -643,6 +666,8 @@ export async function mountWarroom(root, D) {
       });
     }
     fr(t0, 0);
+    if (aborted || !root.isConnected) { cleanup(); return cleanup; }
+    wr.classList.remove('m2', 'no3');
     (function tk(n) {
       if (disposed) return;
       if (!root.isConnected) { cleanup(); return; }
@@ -651,7 +676,11 @@ export async function mountWarroom(root, D) {
       if (!document.hidden && !wr.classList.contains('m2')) fr(n, dt);
       rafId = requestAnimationFrame(tk);
     })(t0);
-  } catch {}
+  } catch {
+    wr.classList.add('m2', 'no3');
+    pl.replaceChildren();
+    cleanup();
+  }
   return cleanup;
 }
 
